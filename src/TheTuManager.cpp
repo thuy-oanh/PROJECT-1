@@ -3,6 +3,7 @@
 #include <iostream>
 #include <cstdio>
 #include <algorithm>
+#include <sstream>
 
 void TheTuManager::docFile(const std::string& path) {
     m_vItems.clear();
@@ -12,9 +13,21 @@ void TheTuManager::docFile(const std::string& path) {
         return;
     }
 
-    std::string id, pin, status;
-    while (file >> id >> pin >> status) {
-        bool locked = (status == "locked");
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.empty()) continue;
+
+        std::istringstream iss(line);
+        std::string id, pin, status;
+        iss >> id >> pin >> status;
+
+        if (id.empty() || pin.empty()) continue;
+
+        bool locked = false;
+        if (!status.empty()) {
+            locked = (status == "locked" || status == "1" || status == "true");
+        }
+
         m_vItems.push_back(TheTu(id, pin, locked));
     }
 
@@ -23,8 +36,13 @@ void TheTuManager::docFile(const std::string& path) {
 
 void TheTuManager::ghiFile(const std::string& path) {
     std::ofstream file(path);
-    for (const auto& card : m_vItems)
-        file << card.getId() << " " << card.getPin() << "\n";
+    if (!file.is_open()) return;
+    
+    for (const auto& card : m_vItems) {
+        // Ghi thêm trạng thái hoạt động ra file để hàm đọc có dữ liệu nhận vào
+        std::string statusStr = card.isLocked() ? "locked" : "active";
+        file << card.getId() << " " << card.getPin() << " " << statusStr << "\n";
+    }
     file.close();
 }
 
